@@ -1,0 +1,15 @@
+# Configuration and credentials
+config/credentials.json
+config/latest_scan.json
+config/network_store.db
+config/server.log
+*.pem
+*.key
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.env
+.venv

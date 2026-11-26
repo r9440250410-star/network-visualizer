@@ -1,0 +1,252 @@
+/* ==========================================================================
+   Aptos Narrow Typography (Slim Normal Letters, Clean & Non-Bold)
+   ========================================================================== */
+
+/* Aptos Narrow across every element including code, pre, .font-mono, and IP badges */
+*, *::before, *::after,
+html, body, div, span, applet, object, iframe,
+h1, h2, h3, h4, h5, h6, p, blockquote, pre,
+a, abbr, acronym, address, big, cite, code,
+del, dfn, em, img, ins, kbd, q, s, samp,
+small, strike, strong, sub, sup, tt, var,
+b, u, i, center,
+dl, dt, dd, ol, ul, li,
+fieldset, form, label, legend,
+table, caption, tbody, tfoot, thead, tr, th, td,
+article, aside, canvas, details, embed, 
+figure, figcaption, footer, header, hgroup, 
+menu, nav, output, ruby, section, summary,
+time, mark, audio, video, input, textarea, select, button,
+.font-mono, .font-sans, .font-serif, [class*="font-mono"], .ip-badge {
+  font-family: "Aptos Narrow", "Aptos", "Arial Narrow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Enforce slim, clean typography (Slim normal / medium weight, never bulky bold 700-900) */
+.font-black, .font-extrabold, .font-bold, b, strong, h1, h2, h3 {
+  font-weight: 500 !important;
+}
+
+.font-normal {
+  font-weight: 400 !important;
+}
+
+.font-medium, .font-semibold {
+  font-weight: 500 !important;
+}
+
+/* Slim, clean typography rules across VCN and canvas elements (Strictly NO bold) */
+.vcn-spoke-card,
+.vcn-spoke-card *,
+.gateway-node,
+.gateway-node *,
+.resource-card,
+.resource-card *,
+.centralized-drg-hub,
+.centralized-drg-hub *,
+code, pre, .font-mono, [class*="font-mono"], .ip-badge, kbd, samp {
+  font-family: "Aptos Narrow", "Aptos", "Arial Narrow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+/* Enforce Aptos Narrow on all IP and CIDR badges */
+code, pre, .font-mono, [class*="font-mono"], .ip-badge {
+  font-family: "Aptos Narrow", "Aptos", "Arial Narrow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em;
+}
+
+/* Hard enforce 100% viewport height so canvas NEVER collapses to 0 */
+html, body {
+  height: 100vh !important;
+  max-height: 100vh !important;
+  width: 100vw !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+header {
+  height: 64px !important;
+  flex-shrink: 0 !important;
+}
+
+main {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: calc(100vh - 64px) !important;
+  position: relative !important;
+  overflow: hidden !important;
+  width: 100% !important;
+}
+
+#canvas-container {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+#canvas-world {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  min-width: 1600px !important;
+  transform-origin: 0 0 !important;
+}
+
+/* Ensure Chromium always paints razor-sharp native vector glyphs at any zoom percentage */
+#canvas-world,
+#canvas-world * {
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+  text-rendering: optimizeLegibility !important;
+}
+
+/* Flow line animation: full opacity, vivid & smooth */
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animated-flow-line {
+  stroke-dasharray: 6, 4;
+  animation: dashFlow 1.4s linear infinite;
+  transition: stroke 0.2s ease, stroke-width 0.2s ease, filter 0.2s ease;
+}
+
+/* Flow line & attachment label hover interactions:
+   Attachment label pill only shows when mouse cursor hovers the flow line or attachment */
+.flow-edge-group {
+  cursor: pointer;
+}
+
+.flow-edge-group .flow-hit-area {
+  cursor: pointer;
+  pointer-events: stroke !important;
+}
+
+.flow-edge-group .attachment-label-pill {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: center;
+}
+
+.flow-edge-group:hover .attachment-label-pill,
+.flow-edge-group.is-hovered .attachment-label-pill,
+.attachment-label-pill:hover,
+.attachment-label-pill.is-active-hover {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.flow-edge-group:hover .animated-flow-line,
+.flow-edge-group.is-hovered .animated-flow-line {
+  stroke-width: 3.5px !important;
+  stroke: #0284c7 !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 6px rgba(2, 132, 199, 0.65)) !important;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(150, 150, 150, 0.45);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(150, 150, 150, 0.65);
+}
+
+/* Node card hover states & shadows (strictly NO transform transition to prevent drag lagging) */
+.node-card {
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+/* Draggable styling: instant zero-lag movement with ZERO transform transitions */
+.draggable-node,
+.resource-card,
+.vcn-spoke-card,
+.gateway-node,
+.centralized-drg-hub {
+  transition: box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+.draggable-node.is-dragging,
+.resource-card.is-dragging,
+.vcn-spoke-card.is-dragging,
+.gateway-node.is-dragging,
+.centralized-drg-hub.is-dragging {
+  opacity: 0.98;
+  will-change: transform;
+  box-shadow: 0 25px 40px -5px rgba(0, 0, 0, 0.4), 0 15px 20px -5px rgba(0, 0, 0, 0.25) !important;
+  z-index: 50 !important;
+  cursor: grabbing !important;
+  transition: none !important;
+}
+
+.draggable-node.is-dragging *,
+.resource-card.is-dragging *,
+.vcn-spoke-card.is-dragging *,
+.gateway-node.is-dragging *,
+.centralized-drg-hub.is-dragging * {
+  transition: none !important;
+}
+
+/* Attachment anchor port dots */
+.att-port-dot {
+  pointer-events: none;
+  z-index: 25;
+}
+
+/* Visual Drag Handle Grip with illuminated badge */
+.drag-handle-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: grab;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.drag-handle-badge:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+.drag-handle-badge:active {
+  cursor: grabbing;
+}
+
+.node-selected {
+  outline: 2px solid #ef4444 !important;
+  outline-offset: 3px;
+}
+
+/* Canvas container: Completely clean, solid background with ZERO dots across entire UI */
+#canvas-container {
+  background-image: none !important;
+  background-color: transparent !important;
+}
+.dark #canvas-container {
+  background-image: none !important;
+  background-color: transparent !important;
+}

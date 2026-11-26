@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oracle Cloud (OCI) Network Visualizer</title>
+  
+  <script>
+    // Immediate inline theme initialization to prevent flash
+    (function() {
+      var t = localStorage.getItem('oci_theme') || 'light';
+      if (t === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    })();
+  </script>
+
+  <!-- Tailwind CSS (Local Offline First, Fallback to CDN) -->
+  <script src="/static/js/tailwind.min.js"></script>
+  <script>
+    if (!window.tailwind) {
+      document.write('<script src="https://cdn.tailwindcss.com"><\/script>');
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            oci: {
+              red: '#C74634',
+              dark: '#161513',
+              card: '#1F1E1B',
+              border: '#312F2B',
+              accent: '#F80000',
+              gray: '#88847C'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons (Local Offline First, Fallback to CDN) -->
+  <script src="/static/js/lucide.min.js"></script>
+  <script>
+    if (!window.lucide) {
+      document.write('<script src="https://unpkg.com/lucide@latest"><\/script>');
+    }
+  </script>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body class="bg-slate-50 dark:bg-[#0c0e14] text-slate-900 dark:text-slate-100 h-screen max-h-screen overflow-hidden flex flex-col antialiased select-none">
+
+  <!-- TOP HEADER -->
+  <header class="h-16 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#11141d]/95 backdrop-blur-md px-5 flex items-center justify-between z-30 shrink-0 select-none shadow-xs">
+    <!-- Brand / Title with Clear Official Oracle Logo -->
+    <div class="flex items-center gap-3.5">
+      <div class="flex items-center gap-2.5">
+        <!-- Clear Official Oracle Red Wordmark Logo -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 231 30" class="h-5 w-auto" fill="#C74634" aria-label="Oracle">
+          <path d="M99.61,19.52h15.24l-8.05-13L92,30H85.27l18-28.17a4.29,4.29,0,0,1,7-.05L128.32,30h-6.73l-3.17-5.25H103l-3.36-5.23m69.93,5.23V0.28h-5.72V27.16a2.76,2.76,0,0,0,.85,2,2.89,2.89,0,0,0,2.08.87h26l3.39-5.25H169.54M75,20.38A10,10,0,0,0,75,.28H50V30h5.71V5.54H74.65a4.81,4.81,0,0,1,0,9.62H58.54L75.6,30h8.29L72.43,20.38H75M14.88,30H32.15a14.86,14.86,0,0,0,0-29.71H14.88a14.86,14.86,0,1,0,0,29.71m16.88-5.23H15.26a9.62,9.62,0,0,1,0-19.23h16.5a9.62,9.62,0,1,1,0,19.23M140.25,30h17.63l3.34-5.23H140.64a9.62,9.62,0,1,1,0-19.23h16.75l3.38-5.25H140.25a14.86,14.86,0,1,0,0,29.71m69.87-5.23a9.62,9.62,0,0,1-9.26-7h24.42l3.36-5.24H200.86a9.61,9.61,0,0,1,9.26-7h16.76l3.35-5.25h-20.5a14.86,14.86,0,0,0,0,29.71h17.63l3.35-5.23h-20.6"/>
+        </svg>
+        <span class="text-slate-400 dark:text-slate-600 text-lg font-light">|</span>
+        <h1 class="text-base font-semibold text-slate-950 dark:text-white tracking-tight">Network Visualizer</h1>
+      </div>
+      <span class="px-2.5 py-1 text-xs font-semibold rounded-md bg-red-100 text-red-950 dark:bg-red-950/90 dark:text-red-200 border-2 border-red-300 dark:border-red-700 shadow-2xs">Live OCI Engine</span>
+      <p class="text-sm font-medium text-slate-900 dark:text-white flex items-center gap-2 ml-1">
+        <span id="header-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block animate-pulse shadow-xs"></span>
+        <span id="header-status-text">Checking credentials...</span>
+      </p>
+    </div>
+
+    <!-- Center Control Bar -->
+    <div id="main-controls-bar" class="hidden md:flex items-center gap-2.5">
+      <!-- Visual Graphic Compartment Dropdown -->
+      <div class="relative" id="compartment-dropdown-wrapper">
+        <button id="btn-compartment-dropdown" type="button" 
+          class="flex items-center gap-2.5 bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 px-3.5 py-2 rounded-xl border-2 border-slate-300 dark:border-slate-700 transition select-none text-sm font-semibold text-slate-950 dark:text-white shadow-2xs">
+          <div class="w-4 h-4 text-[#C74634] flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+          </div>
+          <div class="text-left flex items-center gap-1.5">
+            <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Compartment:</span>
+            <span id="selected-compartment-label" class="text-sm font-semibold text-slate-950 dark:text-white max-w-[210px] truncate block">All Compartments</span>
+          </div>
+          <i data-lucide="chevron-down" id="compartment-dropdown-chevron" class="w-4 h-4 text-slate-700 dark:text-slate-300 ml-1 transition-transform"></i>
+        </button>
+
+        <!-- Floating Popover Menu -->
+        <div id="compartment-dropdown-menu" class="hidden absolute left-0 mt-2 w-[450px] max-h-[480px] overflow-y-auto bg-white dark:bg-[#161a26] border-2 border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl p-3 z-50 text-sm font-normal transition-all">
+          <div class="p-1 mb-2 border-b border-slate-200 dark:border-slate-800">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-2.5"></i>
+              <input id="input-search-compartment" type="text" placeholder="Filter compartments by name..." 
+                class="w-full pl-9 pr-3 py-2 text-sm font-medium rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#C74634] text-slate-950 dark:text-white placeholder:text-slate-500">
+            </div>
+          </div>
+          <div id="compartment-dropdown-items" class="space-y-1.5">
+            <!-- Populated dynamically with rich graphic badges -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Search -->
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-2.5"></i>
+        <input id="canvas-search" type="text" placeholder="Search VCN, Subnet, IP, VM..." 
+          class="w-64 pl-9 pr-3 py-2 text-sm font-medium rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#C74634] text-slate-950 dark:text-white placeholder:text-slate-500 shadow-2xs">
+      </div>
+
+      <!-- Live Flow Tracer Button -->
+      <button id="btn-flow-tracer" class="flex items-center gap-2 px-3.5 py-2 text-sm font-semibold rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 border-2 border-slate-300 dark:border-slate-700 text-slate-950 dark:text-white shadow-2xs transition">
+        <i data-lucide="route" class="w-4 h-4 text-emerald-500"></i>
+        <span>Trace Flow</span>
+      </button>
+
+      <!-- Refresh Scan Button -->
+      <button id="btn-refresh-scan" class="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl bg-[#C74634] hover:bg-[#b03d2d] text-white shadow-sm transition">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        <span>Scan Tenancy</span>
+      </button>
+
+      <!-- Background Auto-Sync Status Badge (Every 20 mins) -->
+      <div id="auto-sync-badge" class="hidden lg:flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-950 dark:text-emerald-100 border-2 border-emerald-400 dark:border-emerald-600 shadow-2xs" title="Background Auto-Sync: Automatically queries OCI tenancy every 20 minutes to sync resource status and detect new resources.">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse"></span>
+        <span id="auto-sync-label">Auto-sync: 20m 00s</span>
+        <span id="last-sync-time" class="text-slate-700 dark:text-slate-300 font-mono text-xs ml-0.5"></span>
+      </div>
+    </div>
+
+    <!-- Top Right Controls (Theme Toggle & Settings) -->
+    <div class="flex items-center gap-2.5">
+      <!-- Admin User Badge & Logout -->
+      <div id="admin-user-badge" class="hidden flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-950 dark:text-white shadow-2xs">
+        <div class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-xs">A</div>
+        <span class="text-slate-950 dark:text-white font-semibold">admin</span>
+        <button id="btn-logout" type="button" class="ml-1 text-slate-500 hover:text-red-500 p-0.5 rounded transition" title="Logout admin session">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Theme Toggle -->
+      <button id="btn-theme-toggle" title="Toggle Dark / Light Theme" 
+        class="w-9 h-9 flex items-center justify-center rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-900 dark:text-white shadow-2xs transition">
+        <i data-lucide="moon" id="theme-icon" class="w-4.5 h-4.5"></i>
+      </button>
+
+      <!-- Settings Button -->
+      <button id="btn-open-settings" 
+        class="flex items-center gap-2 px-3.5 py-2 text-sm font-semibold rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-950 dark:text-white shadow-2xs transition">
+        <i data-lucide="settings" class="w-4 h-4 text-[#C74634]"></i>
+        <span>Settings</span>
+        <span id="settings-status-pill" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- LIVE FLOW TRACER & PATH VALIDATION MODAL (Spacious Canvas, Clear High-Contrast Typography, Zero Mock Data) -->
+  <div id="flow-tracer-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm hidden select-none">
+    <div class="w-full max-w-2xl bg-white dark:bg-[#151924] border-2 border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      
+      <!-- Modal Header (Spacious & Clear) -->
+      <div class="px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold border border-emerald-500/30 shrink-0">
+            <i data-lucide="route" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-950 dark:text-white flex items-center gap-2 leading-tight">
+              <span>OCI Live Path & Security Flow Tracer</span>
+              <span class="px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700">Live Validator</span>
+            </h2>
+            <p class="text-xs text-slate-600 dark:text-slate-400 font-normal">Validate packet delivery against live Route Tables, Security Lists & NSGs.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="hidden sm:inline-block text-[11px] font-mono font-medium text-slate-500 bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded">Press Esc to close</span>
+          <button id="btn-close-flow-tracer" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white transition hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body (Form & Results - Clear & Readable) -->
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
+        
+        <!-- Source Instance Selection -->
+        <div>
+          <label class="block text-sm font-bold text-slate-900 dark:text-slate-100 mb-1.5">Source Workload / Instance *</label>
+          <select id="tracer-source-select" class="w-full text-sm font-medium px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <!-- Destination Selection -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-bold text-slate-900 dark:text-slate-100">Destination Target *</label>
+            <div class="flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-semibold">
+              <button type="button" id="tab-dest-ip" class="px-3 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-950 dark:text-white shadow-xs">IP / CIDR / Internet</button>
+              <button type="button" id="tab-dest-vm" class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200">Another OCI VM</button>
+            </div>
+          </div>
+
+          <!-- Input IP / FQDN Field -->
+          <div id="dest-ip-container" class="space-y-2">
+            <input id="tracer-dest-ip" type="text" placeholder="Enter IP, CIDR, or FQDN (e.g. objectstorage.ap-hyderabad-1.oraclecloud.com)" 
+              class="w-full text-sm font-mono px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <div class="flex items-center gap-2 flex-wrap text-xs">
+              <span class="text-slate-600 dark:text-slate-400 font-bold">Presets:</span>
+              <button type="button" class="preset-dest-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-semibold" data-ip="8.8.8.8">🌐 Public Internet (8.8.8.8)</button>
+              <button type="button" class="preset-dest-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-semibold" data-ip="134.70.0.1">☁️ Oracle Services (134.70.0.1)</button>
+            </div>
+          </div>
+
+          <!-- Select Destination VM Field -->
+          <div id="dest-vm-container" class="hidden">
+            <select id="tracer-dest-vm-select" class="w-full text-sm font-medium px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Protocol & Port Fields -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-bold text-slate-900 dark:text-slate-100 mb-1">Protocol *</label>
+            <select id="tracer-protocol" class="w-full text-sm font-medium px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="TCP" selected>TCP</option>
+              <option value="UDP">UDP</option>
+              <option value="ICMP">ICMP (Ping)</option>
+              <option value="ALL">ALL Protocols</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-900 dark:text-slate-100 mb-1">Destination Port *</label>
+            <input id="tracer-port" type="number" min="1" max="65535" value="443" 
+              class="w-full text-sm font-mono px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+        </div>
+
+        <!-- Quick Ports -->
+        <div class="flex items-center gap-1.5 flex-wrap text-xs">
+          <span class="text-slate-600 dark:text-slate-400 font-bold">Ports:</span>
+          <button type="button" class="preset-port-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-semibold" data-port="443" data-proto="TCP">443 (HTTPS)</button>
+          <button type="button" class="preset-port-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-semibold" data-port="80" data-proto="TCP">80 (HTTP)</button>
+          <button type="button" class="preset-port-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-semibold" data-port="22" data-proto="TCP">22 (SSH)</button>
+          <button type="button" class="preset-port-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-semibold" data-port="1521" data-proto="TCP">1521 (Oracle DB)</button>
+          <button type="button" class="preset-port-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-semibold" data-port="3389" data-proto="TCP">3389 (RDP)</button>
+        </div>
+
+        <!-- Action Button -->
+        <div class="pt-1.5">
+          <button id="btn-start-trace" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>Validate & Trace Path</span>
+          </button>
+        </div>
+
+        <!-- Trace Results Area -->
+        <div id="tracer-results-box" class="hidden space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <!-- Overall Verdict Banner -->
+          <div id="tracer-verdict-banner" class="p-3 rounded-xl text-sm font-semibold flex items-center gap-3"></div>
+
+          <!-- Step-by-Step Hop Cards -->
+          <div id="tracer-hops-list" class="space-y-2"></div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer (Spacious & Clean) -->
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60 shrink-0">
+        <button id="btn-close-tracer-footer" type="button" class="px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition">
+          Close (Esc)
+        </button>
+        <button id="btn-show-canvas-path" type="button" class="hidden px-4 py-2 rounded-xl bg-slate-900 hover:bg-black dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold transition flex items-center gap-2 shadow-sm">
+          <i data-lucide="eye" class="w-4 h-4"></i>
+          <span>Highlight on Canvas</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MAIN CANVAS AREA -->
+  <main class="flex-1 relative overflow-hidden bg-slate-100 dark:bg-[#0c0e14] w-full">
+
+    <!-- EMPTY STATE -->
+    <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center p-8 z-10">
+      <div class="max-w-md w-full bg-white dark:bg-[#161922] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center shadow-xl">
+        <div class="w-16 h-16 rounded-2xl bg-red-500/10 dark:bg-red-500/20 text-[#C74634] flex items-center justify-center mx-auto mb-4 border border-red-500/20">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 20" class="w-10 h-6">
+            <path fill="none" stroke="#C74634" stroke-width="3.5" d="m10,2a8,8 0 1,0 0,16h12a8,8 0 1,0 0-16z"/>
+          </svg>
+        </div>
+        <h2 class="text-base font-normal text-slate-900 dark:text-white mb-2">Connect Oracle Cloud Tenancy</h2>
+        <p class="text-xs font-normal text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
+          Provide your Oracle Cloud tenancy API credentials in Settings to scan and render your real compartments, VCNs, subnets, route tables, and gateways.
+        </p>
+        <button id="btn-empty-connect" class="w-full py-2.5 px-4 bg-[#C74634] hover:bg-[#b03d2d] text-white font-normal text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+          <i data-lucide="key" class="w-4 h-4"></i>
+          <span>Add OCI Credentials</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- LIVE SCANNING & DISCOVERY VISUAL PROGRESS MODAL -->
+    <!-- LIVE CLOUD DISCOVERY / SCANNING PROGRESS MODAL (Spacious, Human-Readable Sizing) -->
+    <div id="scan-progress-modal" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-950/80 backdrop-blur-lg hidden select-none">
+      <div class="w-full max-w-2xl sm:max-w-3xl bg-white dark:bg-[#151924] border-2 border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-8 sm:p-10 text-slate-800 dark:text-slate-100 flex flex-col gap-6 animate-in fade-in zoom-in-95 duration-200">
+        
+        <!-- Top Title with Animated Radar Pulse -->
+        <div class="flex items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+          <div class="relative w-14 h-14 rounded-2xl bg-red-500/10 dark:bg-red-500/20 text-[#C74634] flex items-center justify-center border-2 border-red-500/30 shrink-0 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 20" class="w-9 h-6">
+              <path fill="none" stroke="#C74634" stroke-width="2.8" d="m10,2a8,8 0 1,0 0,16h12a8,8 0 1,0 0-16z"/>
+            </svg>
+            <span class="absolute -top-1 -right-1 flex h-4 w-4">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-4 w-4 bg-[#C74634]"></span>
+            </span>
+          </div>
+          <div class="flex-1">
+            <div class="flex items-center gap-3">
+              <h2 class="text-xl sm:text-2xl font-normal text-slate-900 dark:text-white">
+                Scanning Oracle Cloud Tenancy
+              </h2>
+              <span class="px-2.5 py-1 rounded-md text-xs font-normal bg-red-100 dark:bg-red-950/80 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">Live OCI Engine</span>
+            </div>
+            <p id="scan-modal-subtitle" class="text-sm text-slate-500 dark:text-slate-400 font-normal mt-1">Querying live compartments, VCNs, route tables, security lists, and workloads...</p>
+          </div>
+        </div>
+
+        <!-- Main Progress Bar & Percentage -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between text-sm sm:text-base">
+            <span id="scan-stage-label" class="font-normal text-slate-800 dark:text-slate-200">Initializing connection...</span>
+            <span id="scan-percent-label" class="font-medium text-[#C74634] text-base sm:text-lg">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 dark:bg-slate-800 h-3.5 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 shadow-inner">
+            <div id="scan-progress-bar-fill" class="h-full bg-gradient-to-r from-[#C74634] via-amber-500 to-emerald-500 transition-all duration-300 rounded-full w-0"></div>
+          </div>
+        </div>
+
+        <!-- Live Discovered Resource Counters (Spacious, Human-Readable Cards) -->
+        <div class="grid grid-cols-5 gap-3.5 text-center">
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+            <span class="block text-xs text-slate-500 dark:text-slate-400 font-normal mb-1">Compartments</span>
+            <span id="scan-count-compartments" class="text-2xl sm:text-3xl font-medium text-slate-900 dark:text-white">0</span>
+          </div>
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+            <span class="block text-xs text-slate-500 dark:text-slate-400 font-normal mb-1">VCNs</span>
+            <span id="scan-count-vcns" class="text-2xl sm:text-3xl font-medium text-sky-600 dark:text-sky-400">0</span>
+          </div>
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+            <span class="block text-xs text-slate-500 dark:text-slate-400 font-normal mb-1">Subnets</span>
+            <span id="scan-count-subnets" class="text-2xl sm:text-3xl font-medium text-emerald-600 dark:text-emerald-400">0</span>
+          </div>
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+            <span class="block text-xs text-slate-500 dark:text-slate-400 font-normal mb-1">Gateways</span>
+            <span id="scan-count-gateways" class="text-2xl sm:text-3xl font-medium text-amber-600 dark:text-amber-400">0</span>
+          </div>
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+            <span class="block text-xs text-slate-500 dark:text-slate-400 font-normal mb-1">Instances</span>
+            <span id="scan-count-instances" class="text-2xl sm:text-3xl font-medium text-violet-600 dark:text-violet-400">0</span>
+          </div>
+        </div>
+
+        <!-- Live Detailed Micro-Log -->
+        <div class="bg-slate-50 dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-300 flex items-center gap-3 overflow-hidden font-normal shadow-sm">
+          <div id="scan-log-spinner" class="w-4 h-4 border-2 border-[#C74634] border-t-transparent rounded-full animate-spin shrink-0"></div>
+          <span id="scan-live-log" class="truncate font-normal">Contacting Oracle Cloud Infrastructure Identity endpoint...</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- NON-BLOCKING TOP SCANNING BANNER -->
+    <div id="scan-loading" class="hidden absolute top-4 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white px-5 py-2.5 rounded-full border border-slate-700 shadow-2xl flex items-center gap-3 z-40 text-xs backdrop-blur font-normal">
+      <div class="w-4 h-4 rounded-full border-2 border-[#C74634] border-t-transparent animate-spin"></div>
+      <span class="font-normal text-xs">Scanning Oracle Cloud Tenancy...</span>
+    </div>
+
+    <!-- CANVAS CONTAINER (FULL 100% SIZING) -->
+    <div id="canvas-container" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing overflow-hidden">
+      <svg id="network-svg-layer" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible"></svg>
+      <div id="canvas-world" class="absolute left-0 top-0 origin-top-left">
+        <div id="compartment-grid" class="p-6 relative min-w-[2600px] min-h-[1600px]"></div>
+      </div>
+    </div>
+
+    <!-- FLOATING CANVAS CONTROLS (BOTTOM-LEFT) -->
+    <div class="absolute bottom-6 left-6 flex items-center gap-1.5 bg-white dark:bg-[#161922] border border-slate-200 dark:border-slate-800 p-1.5 rounded-xl shadow-lg z-20">
+      <button id="btn-zoom-in" title="Zoom In" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">
+        <i data-lucide="zoom-in" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-zoom-out" title="Zoom Out" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">
+        <i data-lucide="zoom-out" class="w-4 h-4"></i>
+      </button>
+      <div class="w-px h-5 bg-slate-200 dark:bg-slate-700"></div>
+      <button id="btn-zoom-reset" title="Fit to Screen" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">
+        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-reset-layout" title="Reset Manual Positions to Grid" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-1.5 text-xs font-bold">
+        <i data-lucide="layout-grid" class="w-4 h-4 text-sky-500"></i>
+        <span>Reset Layout</span>
+      </button>
+      <div class="w-px h-5 bg-slate-200 dark:bg-slate-700"></div>
+      <button id="btn-toggle-color-theme" type="button" title="Switch VCN & Gateway Color Style (Vibrant / Clean Sky / Template Red)" 
+        class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center gap-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 transition">
+        <i data-lucide="palette" class="w-4 h-4 text-violet-500"></i>
+        <span id="color-theme-label">Theme: Vibrant</span>
+      </button>
+      <div class="w-px h-5 bg-slate-200 dark:bg-slate-700"></div>
+      <span id="zoom-level-text" class="text-xs font-mono font-bold px-2 text-slate-700 dark:text-slate-200">90%</span>
+    </div>
+
+    <!-- LEGEND (BOTTOM-RIGHT) -->
+    <div class="hidden lg:flex absolute bottom-6 right-6 items-center gap-4 bg-white dark:bg-[#161922] border border-slate-300 dark:border-slate-700 px-4 py-2 rounded-xl shadow-lg z-20 text-xs font-bold text-slate-800 dark:text-slate-100">
+      <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm border-2 border-sky-500 bg-sky-500/15"></span> VCN</span>
+      <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm border-2 border-cyan-500 bg-cyan-500/20"></span> NAT</span>
+      <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm border-2 border-indigo-500 bg-indigo-500/20"></span> DRG Attachment</span>
+      <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm border-2 border-amber-500 bg-amber-500/20"></span> Service GW</span>
+      <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50"></span> Transit Point</span>
+      <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Public Subnet</span>
+      <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span> Private Subnet</span>
+      <span class="flex items-center gap-1 text-slate-600 dark:text-slate-300 font-bold"><i data-lucide="grip-vertical" class="w-3.5 h-3.5 text-sky-500"></i> Click & drag to move</span>
+    </div>
+
+    <!-- DETAILS INSPECTOR DRAWER -->
+    <div id="inspector-drawer" class="translate-x-full transition-transform duration-300 fixed top-14 right-0 bottom-0 w-96 bg-white dark:bg-[#161922] border-l border-slate-200 dark:border-slate-800 shadow-2xl z-30 flex flex-col">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div id="inspector-icon" class="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center font-bold">
+            <i data-lucide="info" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 id="inspector-title" class="text-sm font-bold text-slate-900 dark:text-white truncate max-w-[200px]">Details</h3>
+            <p id="inspector-type" class="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Entity Info</p>
+          </div>
+        </div>
+        <button id="btn-close-inspector" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="inspector-body" class="flex-1 overflow-y-auto p-4 space-y-4 text-xs"></div>
+    </div>
+
+  </main>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-[#161922] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-red-500/10 dark:bg-red-500/20 text-red-500 flex items-center justify-center border border-red-500/20">
+            <i data-lucide="key-round" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">OCI Tenancy Authentication</h2>
+            <p class="text-xs text-slate-500">Add credentials, test authentication, then save.</p>
+          </div>
+        </div>
+        <button id="btn-close-settings-modal" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto flex-1 space-y-5">
+
+        <!-- SAVED PROFILE VIEW -->
+        <div id="saved-profile-card" class="hidden border border-emerald-300 dark:border-emerald-800/80 bg-emerald-500/5 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+              <i data-lucide="check-circle" class="w-4 h-4"></i>
+              <span>Active OCI Profile Authenticated</span>
+            </div>
+            <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300">Live</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs pt-1">
+            <div class="bg-white/60 dark:bg-slate-800/60 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700/60">
+              <span class="text-slate-400 text-[10px] block font-semibold uppercase">Tenancy Name</span>
+              <span id="profile-tenancy-name" class="font-bold text-slate-800 dark:text-white text-sm truncate block">-</span>
+              <span id="profile-tenancy-ocid" class="text-[10px] text-slate-500 font-mono truncate block">-</span>
+            </div>
+            <div class="bg-white/60 dark:bg-slate-800/60 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700/60">
+              <span class="text-slate-400 text-[10px] block font-semibold uppercase">User Name</span>
+              <span id="profile-username" class="font-bold text-slate-800 dark:text-white text-sm truncate block">-</span>
+              <span id="profile-user-ocid" class="text-[10px] text-slate-500 font-mono truncate block">-</span>
+            </div>
+            <div class="bg-white/60 dark:bg-slate-800/60 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700/60 col-span-2 flex items-center justify-between">
+              <div>
+                <span class="text-slate-400 text-[10px] block font-semibold uppercase">Region</span>
+                <span id="profile-region" class="font-bold text-slate-800 dark:text-white font-mono">-</span>
+              </div>
+              <div class="text-right">
+                <span class="text-slate-400 text-[10px] block font-semibold uppercase">Last Scanned</span>
+                <span id="profile-last-scanned" class="text-slate-500 text-[11px]">-</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-emerald-200 dark:border-emerald-900/60">
+            <button id="btn-edit-credentials" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition flex items-center gap-1.5">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+              <span>Edit Credentials</span>
+            </button>
+            <button id="btn-remove-credentials" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-300 dark:border-red-900/60 transition flex items-center gap-1.5">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Remove</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- FORM INPUTS -->
+        <div id="credentials-form-container" class="space-y-4">
+          <!-- Tenancy OCID -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Tenancy OCID <span class="text-red-500">*</span>
+            </label>
+            <input id="input-tenancy-ocid" type="text" placeholder="ocid1.tenancy.oc1..aaaa..." 
+              class="w-full text-xs font-mono px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-800 dark:text-slate-200">
+          </div>
+
+          <!-- User OCID -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              User OCID <span class="text-red-500">*</span>
+            </label>
+            <input id="input-user-ocid" type="text" placeholder="ocid1.user.oc1..aaaa..." 
+              class="w-full text-xs font-mono px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-800 dark:text-slate-200">
+          </div>
+
+          <!-- Fingerprint & Region Grid -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Fingerprint <span class="text-red-500">*</span>
+                </label>
+                <button id="btn-autodetect-fp" type="button" class="text-[11px] text-red-500 hover:text-red-600 font-bold hidden flex items-center gap-1">
+                  <i data-lucide="sparkles" class="w-3 h-3"></i> Auto-fill
+                </button>
+              </div>
+              <input id="input-fingerprint" type="text" placeholder="a3:bd:5c:dd:de:ae:..." 
+                class="w-full text-xs font-mono px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-800 dark:text-slate-200">
+              <span id="fp-helper-hint" class="text-[10px] text-slate-400 block mt-1">16 colon-separated pairs</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Region <span class="text-red-500">*</span>
+              </label>
+              <select id="select-region" class="w-full text-xs font-mono px-2 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-800 dark:text-slate-200">
+                <option value="ap-hyderabad-1">ap-hyderabad-1 (India South)</option>
+                <option value="ap-mumbai-1">ap-mumbai-1 (India West)</option>
+                <option value="us-ashburn-1">us-ashburn-1 (US East)</option>
+                <option value="us-phoenix-1">us-phoenix-1 (US West)</option>
+                <option value="eu-frankfurt-1">eu-frankfurt-1 (Germany)</option>
+                <option value="uk-london-1">uk-london-1 (UK South)</option>
+                <option value="ap-singapore-1">ap-singapore-1 (Singapore)</option>
+                <option value="custom">-- Custom Region --</option>
+              </select>
+              <input id="input-custom-region" type="text" placeholder="e.g. ap-tokyo-1" class="hidden mt-1.5 w-full text-xs font-mono px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+            </div>
+          </div>
+
+          <!-- Private Key (PEM) -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Private Key (PEM) <span class="text-red-500">*</span>
+              </label>
+              <label for="file-key-upload" class="text-xs text-red-500 hover:text-red-600 font-bold cursor-pointer flex items-center gap-1">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Upload .pem file</span>
+              </label>
+              <input id="file-key-upload" type="file" accept=".pem,.key,.txt" class="hidden">
+            </div>
+            <textarea id="input-private-key" rows="4" placeholder="-----BEGIN PRIVATE KEY-----&#10;MIIE...&#10;-----END PRIVATE KEY-----" 
+              class="w-full text-xs font-mono px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-800 dark:text-slate-200 resize-none"></textarea>
+            
+            <div id="key-inspection-box" class="hidden mt-1.5 p-2 rounded-lg text-xs flex items-center justify-between">
+              <span id="key-inspection-text" class="font-mono truncate"></span>
+              <button id="btn-apply-detected-fp" type="button" class="shrink-0 ml-2 px-2.5 py-0.5 bg-emerald-600 text-white rounded font-bold hover:bg-emerald-700 transition">
+                Use Key Fingerprint
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Passphrase -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Key Passphrase <span class="text-slate-400 font-normal">(optional)</span>
+            </label>
+            <input id="input-passphrase" type="password" placeholder="Leave blank if private key has no passphrase" 
+              class="w-full text-xs font-mono px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-800 dark:text-slate-200">
+          </div>
+        </div>
+
+        <!-- AUTHENTICATION STATUS ALERTS -->
+        <div id="auth-alert" class="hidden p-3.5 rounded-xl text-xs flex items-start gap-2.5 whitespace-pre-line leading-relaxed">
+          <div id="auth-alert-icon" class="mt-0.5 shrink-0"></div>
+          <div id="auth-alert-message" class="flex-1 font-semibold"></div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50 font-normal">
+        <button id="btn-cancel-settings" class="px-4 py-2 text-xs font-normal text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+          Close
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-test-auth" class="px-4 py-2 text-xs font-normal rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white transition flex items-center gap-2">
+            <i data-lucide="fingerprint" class="w-4 h-4"></i>
+            <span>Test & Authenticate</span>
+          </button>
+
+          <button id="btn-save-auth" class="hidden px-5 py-2 text-xs font-normal rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition flex items-center gap-2">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Save Credentials</span>
+          </button>
+
+          <button id="btn-force-save-auth" class="hidden px-4 py-2 text-xs font-normal rounded-xl bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition flex items-center gap-1.5" title="Save credentials and proceed even if IAM root read is restricted">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Save & Proceed Anyway</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== INTERACTIVE RULE INSPECTOR MODAL ==================== -->
+  <div id="rule-inspector-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#121622] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-5xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center border border-sky-500/20">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="rule-modal-title" class="font-normal text-base text-slate-900 dark:text-white">Security Rules Inspector</h3>
+              <span id="rule-modal-type-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-100 text-sky-800 dark:bg-sky-950/80 dark:text-sky-300 border border-sky-300 dark:border-sky-800">NSG</span>
+            </div>
+            <p id="rule-modal-subtitle" class="text-xs text-slate-400 font-mono truncate max-w-md">Attached Security Rules & Filtering</p>
+          </div>
+        </div>
+        <button id="btn-close-rule-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Filter Controls Bar -->
+      <div class="px-6 py-3 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2">
+          <!-- Direction Filter -->
+          <span class="text-slate-400">Direction:</span>
+          <div class="flex bg-slate-200/70 dark:bg-slate-800 p-0.5 rounded-lg">
+            <button type="button" class="rule-dir-filter-btn px-2.5 py-1 rounded-md text-xs font-normal bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs" data-dir="ALL">All</button>
+            <button type="button" class="rule-dir-filter-btn px-2.5 py-1 rounded-md text-xs font-normal text-slate-500 hover:text-slate-900 dark:hover:text-white" data-dir="INGRESS">Ingress (In)</button>
+            <button type="button" class="rule-dir-filter-btn px-2.5 py-1 rounded-md text-xs font-normal text-slate-500 hover:text-slate-900 dark:hover:text-white" data-dir="EGRESS">Egress (Out)</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Protocol Filter -->
+          <span class="text-slate-400">Protocol:</span>
+          <select id="rule-proto-filter" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-normal focus:outline-none focus:ring-1 focus:ring-[#C74634]">
+            <option value="ALL">All Protocols</option>
+            <option value="TCP">TCP</option>
+            <option value="UDP">UDP</option>
+            <option value="ICMP">ICMP</option>
+          </select>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative flex-1 min-w-[180px] max-w-xs">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2"></i>
+          <input id="rule-search-input" type="text" placeholder="Filter by IP, CIDR, port, or text..." 
+            class="w-full pl-8 pr-3 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-normal text-xs focus:outline-none focus:ring-1 focus:ring-[#C74634]">
+        </div>
+      </div>
+
+      <!-- Rule Count Summary & Rules List -->
+      <div class="px-6 py-2 bg-slate-100/50 dark:bg-slate-900/30 flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-200 dark:border-slate-800">
+        <span id="rule-count-label">Showing 0 rules</span>
+        <span class="font-mono text-[10px]">10 Rules per page</span>
+      </div>
+
+      <div id="rule-modal-body" class="p-4 sm:p-6 overflow-y-auto flex-1 max-h-[55vh]">
+        <!-- Dynamic Rules Rendered Here -->
+      </div>
+
+      <!-- Modal Footer & Pagination -->
+      <div class="px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-between flex-wrap gap-3">
+        <div id="rule-pagination-container" class="flex items-center gap-1.5 text-xs">
+          <!-- Dynamic pagination buttons rendered by JS -->
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-xs text-slate-400 hidden sm:inline">Press <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[10px]">Esc</kbd> to close</span>
+          <button id="btn-close-rule-modal-footer" type="button" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition shadow-xs">
+            Close
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- UI LOGIN MODAL (ADMIN / ADMIN) -->
+  <div id="app-login-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md hidden">
+    <div class="w-full max-w-sm bg-white dark:bg-[#151924] border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
+      <div class="text-center space-y-2">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-red-500/10 text-[#C74634] mb-1">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 231 30" class="h-6 w-auto" fill="#C74634">
+            <path d="M99.61,19.52h15.24l-8.05-13L92,30H85.27l18-28.17a4.29,4.29,0,0,1,7-.05L128.32,30h-6.73l-3.17-5.25H103l-3.36-5.23m69.93,5.23V0.28h-5.72V27.16a2.76,2.76,0,0,0,.85,2,2.89,2.89,0,0,0,2.08.87h26l3.39-5.25H169.54M75,20.38A10,10,0,0,0,75,.28H50V30h5.71V5.54H74.65a4.81,4.81,0,0,1,0,9.62H58.54L75.6,30h8.29L72.43,20.38H75M14.88,30H32.15a14.86,14.86,0,0,0,0-29.71H14.88a14.86,14.86,0,1,0,0,29.71m16.88-5.23H15.26a9.62,9.62,0,0,1,0-19.23h16.5a9.62,9.62,0,1,1,0,19.23M140.25,30h17.63l3.34-5.23H140.64a9.62,9.62,0,1,1,0-19.23h16.75l3.38-5.25H140.25a14.86,14.86,0,1,0,0,29.71m69.87-5.23a9.62,9.62,0,0,1-9.26-7h24.42l3.36-5.24H200.86a9.61,9.61,0,0,1,9.26-7h16.76l3.35-5.25h-20.5a14.86,14.86,0,0,0,0,29.71h17.63l3.35-5.23h-20.6"/>
+          </svg>
+        </div>
+        <h2 class="text-base font-bold text-slate-900 dark:text-white">OCI Visualizer Login</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Sign in with administrator credentials</p>
+      </div>
+
+      <form id="form-login" class="space-y-3 pt-2">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Username</label>
+          <input type="text" id="login-username" value="admin" required class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#C74634]" placeholder="admin">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Password</label>
+          <input type="password" id="login-password" value="admin" required class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#C74634]" placeholder="admin">
+        </div>
+        <div id="login-error-msg" class="text-xs text-red-500 font-medium hidden"></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#C74634] hover:bg-[#b03d2d] text-white text-xs font-semibold shadow-md transition">
+          Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/static/js/api.js?v=4.8"></script>
+  <script src="/static/js/hover_inspector.js?v=4.8"></script>
+  <script src="/static/js/visualizer.js?v=4.8"></script>
+  <script src="/static/js/flow_simulator.js?v=4.8"></script>
+  <script src="/static/js/app.js?v=4.8"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>
